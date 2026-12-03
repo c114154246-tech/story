@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>線上讀書會 - 進度紀錄前台</title>
+<style>
+body { font-family: sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; background: #f7f8fa; }
+.card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+input, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }
+button { background: #2563eb; color: #fff; border: none; cursor: pointer; }
+button.secondary { background: #64748b; }
+button.danger { background: #dc2626; }
+ul { list-style: none; padding: 0; margin: 0; }
+li { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+.meta { color: #555; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="card">
+<h2>讀書會進度紀錄（前台展示）</h2>
+<div class="row">
+<input id="memberInput" type="text" placeholder="成員名稱（例：小明）" />
+<input id="topicInput" type="text" placeholder="進度內容（例：第 3 章習題）" />
+<input id="progressInput" type="number" min="0" max="100" placeholder="進度 %" style="width: 100px;" />
+<button onclick="addRecord()">新增紀錄</button>
+</div>
+<div class="row">
+<button class="secondary" onclick="renderList(false)">依新增順序</button>
+<button class="secondary" onclick="renderList(true)">依進度由高到低排序</button>
+</div>
+<ul id="recordList"></ul>
+</div>
+
+<script>
+let records = JSON.parse(localStorage.getItem("studyRecords") || "[]");
+
+function saveAndRender(sortByProgress = false) {
+localStorage.setItem("studyRecords", JSON.stringify(records));
+renderList(sortByProgress);
+}
+
+function addRecord() {
+const member = document.getElementById("memberInput").value.trim();
+const topic = document.getElementById("topicInput").value.trim();
+const progress = Number(document.getElementById("progressInput").value);
+if (!member || !topic || Number.isNaN(progress)) {
+alert("請完整填寫成員、進度內容與百分比（0-100）");
+return;
+}
+records.push({
+id: Date.now(),
+member,
+topic,
+progress: Math.max(0, Math.min(100, progress)),
+time: new Date().toLocaleString("zh-Hant")
+});
+document.getElementById("topicInput").value = "";
+document.getElementById("progressInput").value = "";
+saveAndRender(false);
+}
+
+function deleteRecord(id) {
+records = records.filter(item => item.id !== id);
+saveAndRender(false);
+}
+
+function renderList(sortByProgress) {
+const listEl = document.getElementById("recordList");
+const data = sortByProgress
+? [...records].sort((a, b) => b.progress - a.progress)
+: records;
+
+listEl.innerHTML = data.map(item => `
+<li>
+<div>
+<strong>${item.member}</strong> — ${item.topic}（<strong>${item.progress}%</strong>）
+<div class="meta">紀錄時間：${item.time}</div>
+</div>
+<button class="danger" onclick="deleteRecord(${item.id})">刪除</button>
+</li>
+`).join("");
+}
+
+renderList(false);
+</script>
+</body>
+</html>
